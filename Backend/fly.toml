@@ -1,0 +1,50 @@
+# Fly.io Configuration for FastAPI Deployment
+# This file is used by Fly.io to deploy the application
+
+app = "calendar-event-handler"
+primary_region = "iad"  # Northern Virginia - US East
+
+
+[env]
+  ENVIRONMENT = "production"
+  DEBUG = "false"
+  SCHEDULER_ENABLED = "true"
+  REMINDER_CHECK_INTERVAL = "5"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = false  # IMPORTANT: Keep running for scheduler
+  auto_start_machines = true
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 1000
+    soft_limit = 800
+
+[[services]]
+  protocol = "tcp"
+  internal_port = 8000
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+# Health check endpoint
+[[checks]]
+  grace_period = "10s"
+  interval = "30s"
+  timeout = "5s"
+  type = "http"
+  method = "GET"
+  path = "/health"
+
+# Persistent volume for database backups (optional)
+# [[mounts]]
+#   source = "calendar_data"
+#   destination = "/app/data"
+#   size_gb = 10
